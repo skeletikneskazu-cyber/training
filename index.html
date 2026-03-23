@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 PepsiCo Training | Живая комната</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(145deg, #0a2b2c 0%, #0b3b3a 100%);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        
+        .start-screen {
+            background: #fef9ef;
+            border-radius: 2rem;
+            padding: 2rem;
+            max-width: 500px;
+            margin: 2rem auto;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        .start-screen h1 { font-size: 2rem; color: #1f5e5a; margin-bottom: 0.5rem; }
+        .start-screen p { color: #5a6e5a; margin-bottom: 1rem; }
+        .start-screen input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 60px;
+            border: 2px solid #e2cfaa;
+            font-size: 1rem;
+            margin: 0.5rem 0;
+            outline: none;
+            box-sizing: border-box;
+        }
+        .start-screen input:focus { border-color: #2c9b7c; }
+        .btn {
+            background: #2c9b7c;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 0.5rem;
+            font-size: 1rem;
+            transition: 0.1s;
+        }
+        .btn:hover { background: #1f5e5a; transform: scale(0.98); }
+        .btn-secondary { background: #e68a2e; }
+        .btn-secondary:hover { background: #c5711f; }
+        .error-msg {
+            background: #c04e3e;
+            color: white;
+            padding: 10px;
+            border-radius: 40px;
+            margin-top: 10px;
+            font-size: 0.8rem;
+            display: none;
+        }
+        
+        .game-screen { display: none; }
+        
+        .room-header {
+            background: #1f5e5a;
+            border-radius: 1rem;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            color: white;
+        }
+        .room-code-box {
+            background: #ffde9c;
+            color: #1f5e5a;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-weight: bold;
+            font-family: monospace;
+            font-size: 1.2rem;
+            display: inline-block;
+        }
+        .players-count {
+            background: #2c4b3e;
+            padding: 8px 16px;
+            border-radius: 40px;
+        }
+        .btn-danger { background: #c04e3e; width: auto; padding: 8px 20px; margin-top: 0; }
+        .btn-danger:hover { background: #9a3a2c; }
+        .copy-btn {
+            background: #567d6c;
+            padding: 4px 12px;
+            font-size: 0.7rem;
+            margin-left: 0.5rem;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            color: white;
+        }
+        
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 1.5rem;
+        }
+        .game-card {
+            background: #fef9ef;
+            border-radius: 1.5rem;
+            overflow: hidden;
+        }
+        .card-title {
+            background: #1f5e5a;
+            padding: 0.8rem 1.2rem;
+            color: #ffefcf;
+            font-weight: bold;
+        }
+        .card-body { padding: 1.2rem; max-height: 500px; overflow-y: auto; }
+        
+        .quiz-option {
+            background: #f3ecdf;
+            border-radius: 60px;
+            padding: 0.6rem 1rem;
+            margin: 0.5rem 0;
+            cursor: pointer;
+            border: 1px solid #e2cfaa;
+            transition: 0.1s;
+        }
+        .quiz-option:hover { background: #ffe2b5; }
+        .quiz-option.selected { background: #2c9b7c; color: white; border-color: #1f6e58; }
+        .feedback {
+            font-size: 0.75rem;
+            margin-top: 0.3rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 30px;
+        }
+        
+        .leaderboard {
+            background: #2c4b3e;
+            border-radius: 1rem;
+            padding: 1rem;
+            color: white;
+            margin-top: 1.5rem;
+        }
+        .leaderboard table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.5rem;
+        }
+        .leaderboard th, .leaderboard td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #5a8b7a;
+        }
+        .current-player { background: #ffc107; color: #1f5e5a; }
+        
+        @media (max-width: 780px) {
+            .games-grid { grid-template-columns: 1fr; }
+            .room-header { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- НАЧАЛЬНЫЙ ЭКРАН -->
+    <div id="startScreen" class="start-screen">
+        <h1>🎮 PepsiCo Training</h1>
+        <p>Введите имя и создайте комнату</p>
+        <input type="text" id="userName" placeholder="Ваше имя" autocomplete="off">
+        <button class="btn" id="createBtn">✨ Создать комнату</button>
+        
+        <hr style="margin: 1.5rem 0; border-color: #e2cfaa;">
+        
+        <p>или подключитесь по коду</p>
+        <input type="text" id="joinCode" placeholder="Код комнаты" autocomplete="off">
+        <button class="btn btn-secondary" id="joinBtn">🔗 Подключиться</button>
+        
+        <div id="errorMsg" class="error-msg"></div>
+    </div>
+    
+    <!-- ИГРОВОЙ ЭКРАН -->
+    <div id="gameScreen" class="game-screen">
+        <div class="room-header">
+            <div>
+                <span>🎮 Комната: </span>
+                <span class="room-code-box" id="roomCodeDisplay">---</span>
+                <button class="copy-btn" id="copyCodeBtn">📋 Копировать</button>
+            </div>
+            <div>
+                <span class="players-count" id="playersCount">👥 1 участник</span>
+                <button class="btn-danger btn" id="leaveBtn" style="margin-left: 1rem;">🚪 Выйти</button>
+            </div>
+        </div>
+        
+        <div class="games-grid">
+            <div class="game-card">
+                <div class="card-title">📋 КВИЗ: Правила PepsiCo (7 вопросов)</div>
+                <div class="card-body" id="quizBlock"></div>
+            </div>
+            <div class="game-card">
+                <div class="card-title">🎭 Ситуационные кейсы (4 кейса)</div>
+                <div class="card-body" id="scenariosBlock"></div>
+            </div>
+        </div>
+        
+        <div class="leaderboard">
+            <h3>🏆 Таблица лидеров</h3>
+            <div id="leaderboardContent">Загрузка...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ============ ВАШ URL ИЗ GOOGLE APPS SCRIPT ============
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzK1ptHDltFRxU9jYek1S7_KW2PD7QIhtGKAm4O4lZxVDEB36MtAuF6lIq0H9PxlP4P/exec";
+    // =======================================================
+    
+    // ДАННЫЕ ТЕСТОВ
+    const quizData = [
+        { text: "Формат Short description для INC?", options: ["Статус || Город || Серийник || Проблема", "Только город", "Номер заявки"], correct: 0, explanation: "Статус || Город || Серийный номер || Проблема" },
+        { text: "Resolution code для закрытия инцидента?", options: ["Solved by 3rd Party", "Closed by user", "Permanent Fix"], correct: 0, explanation: "Solved by 3rd Party" },
+        { text: "Оборудование не на сервисе. Что делать?", options: ["Письмо maxim.kurtsev@auxo.team", "Закрыть", "Ждать"], correct: 0, explanation: "Срочно написать на maxim.kurtsev@auxo.team" },
+        { text: "Тема письма для КРИТИЧЕСКОГО оборудования?", options: ["КРИТИЧНОЕ ОБОРУДОВАНИЕ, СРОК 4 ЧАСА", "Pepsi. Площадка", "Срочно"], correct: 0, explanation: "С указанием срока 4 часа" },
+        { text: "Что сделать перед закрытием заявки?", options: ["Связаться с пользователем", "Сразу закрыть", "Отправить отчет"], correct: 0, explanation: "Один дозвон для подтверждения" },
+        { text: "Метод назначения на SCTASK?", options: ["Метод обхода: вырезать группу", "Письмо", "Создать новую"], correct: 0, explanation: "Вырезать текст из Assignment group" },
+        { text: "Группа назначения для INC?", options: ["PRINT SERVICE SUPPORT RUSSIA ONLANTA", "PRINTING EUROPE", "Оставить"], correct: 0, explanation: "Выставить Assignment group" }
+    ];
+    
+    const scenarios = [
+        { title: "Принтер зажевывает, Казань, CNBRR6530H", question: "Первое действие?", options: ["Заполнить Short description по шаблону", "Письмо в Делз", "Закрыть"], correct: 0, explanation: "Формат: В работе || Казань || CNBRR6530H || проблема" },
+        { title: "Критическое оборудование: 2 часа, печать невозможна", question: "Алгоритм эскалации?", options: ["Звонок + уведомление + письмо", "Ждать", "Закрыть"], correct: 0, explanation: "Звонок в Делз, уведомление руководителей" },
+        { title: "SCTASK на картриджи, модель не указана", question: "Что делаем?", options: ["Запросить модель, передать Кудрявкину", "Отклонить", "Отправить"], correct: 0, explanation: "Запросить модель и передать Кудрявкину" },
+        { title: "Письмо от Делз о выполнении", question: "Что перед закрытием?", options: ["Связаться с пользователем", "Сразу закрыть", "Переоткрыть"], correct: 0, explanation: "Один дозвон для подтверждения" }
+    ];
+    
+    let currentUser = null;
+    let updateInterval = null;
+    
+    function generateCode() {
+        return Math.random().toString(36).substring(2, 8).toUpperCase();
+    }
+    
+    function showError(msg) {
+        const errDiv = document.getElementById('errorMsg');
+        errDiv.textContent = msg;
+        errDiv.style.display = 'block';
+        setTimeout(() => errDiv.style.display = 'none', 3000);
+    }
+    
+    async function saveToServer() {
+        if (!currentUser) return;
+        const quizCorrect = currentUser.quizAnswers.filter((a,i) => a === quizData[i].correct).length;
+        const scenarioCorrect = currentUser.scenarioAnswers.filter((a,i) => a === scenarios[i].correct).length;
+        
+        try {
+            await fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    action: 'save',
+                    roomId: currentUser.roomId,
+                    name: currentUser.name,
+                    quizScore: quizCorrect,
+                    scenarioScore: scenarioCorrect,
+                    totalScore: quizCorrect + scenarioCorrect,
+                    quizAnswers: currentUser.quizAnswers,
+                    scenarioAnswers: currentUser.scenarioAnswers
+                })
+            });
+        } catch(e) {
+            console.error('Save error:', e);
+        }
+    }
+    
+    async function leaveRoom() {
+        if (currentUser) {
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'leave',
+                        roomId: currentUser.roomId,
+                        name: currentUser.name
+                    })
+                });
+            } catch(e) {}
+        }
+    }
+    
+    async function loadLeaderboard() {
+        if (!currentUser) return;
+        try {
+            const res = await fetch(SCRIPT_URL + '?action=getAll');
+            const data = await res.json();
+            if (data.success && data.results) {
+                const roomPlayers = data.results.filter(p => p.roomId === currentUser.roomId);
+                roomPlayers.sort((a,b) => b.totalScore - a.totalScore);
+                
+                if (roomPlayers.length === 0) {
+                    document.getElementById('leaderboardContent').innerHTML = 'Нет участников';
+                    document.getElementById('playersCount').innerHTML = '👥 0 участников';
+                    return;
+                }
+                
+                let html = '<table><tr><th>#</th><th>Участник</th><th>Квиз</th><th>Кейсы</th><th>Всего</th></tr>';
+                roomPlayers.forEach((p, i) => {
+                    const isMe = p.name === currentUser.name;
+                    html += `<tr ${isMe ? 'class="current-player"' : ''}>
+                                <td>${i+1}</td>
+                                <td>${isMe ? '👉 ' : ''}${escapeHtml(p.name)}${isMe ? ' (Вы)' : ''}</td>
+                                <td>${p.quizScore}/${quizData.length}</td>
+                                <td>${p.scenarioScore}/${scenarios.length}</td>
+                                <td><b>${p.totalScore}</b></td>
+                             </tr>`;
+                });
+                html += '</table>';
+                document.getElementById('leaderboardContent').innerHTML = html;
+                document.getElementById('playersCount').innerHTML = `👥 ${roomPlayers.length} участников`;
+            }
+        } catch(e) {
+            console.error('Load error:', e);
+            document.getElementById('leaderboardContent').innerHTML = 'Ошибка загрузки';
+        }
+    }
+    
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    }
+    
+    function renderQuiz() {
+        const container = document.getElementById('quizBlock');
+        if (!container || !currentUser) return;
+        let html = '';
+        quizData.forEach((q, idx) => {
+            html += `<div style="margin-bottom: 1rem;"><strong>${idx+1}. ${q.text}</strong><br>`;
+            q.options.forEach((opt, optIdx) => {
+                const selected = currentUser.quizAnswers[idx] === optIdx;
+                html += `<div class="quiz-option ${selected ? 'selected' : ''}" data-q="${idx}" data-opt="${optIdx}">${String.fromCharCode(65+optIdx)}. ${opt}</div>`;
+            });
+            if (currentUser.quizAnswers[idx] !== null) {
+                const isCorrect = currentUser.quizAnswers[idx] === q.correct;
+                html += `<div class="feedback" style="background:${isCorrect ? '#dff0e4' : '#ffe1dd'}">${q.explanation}</div>`;
+            }
+            html += `</div>`;
+        });
+        container.innerHTML = html;
+        
+        document.querySelectorAll('#quizBlock .quiz-option').forEach(el => {
+            el.onclick = () => {
+                const q = parseInt(el.dataset.q);
+                const opt = parseInt(el.dataset.opt);
+                currentUser.quizAnswers[q] = opt;
+                renderQuiz();
+                saveToServer();
+            };
+        });
+    }
+    
+    function renderScenarios() {
+        const container = document.getElementById('scenariosBlock');
+        if (!container || !currentUser) return;
+        let html = '';
+        scenarios.forEach((sc, idx) => {
+            html += `<div style="margin-bottom: 1rem; background:#f5ede0; border-radius:1rem; padding:0.8rem;">
+                        <strong>📌 ${sc.title}</strong><br>
+                        <span>❓ ${sc.question}</span><br>`;
+            sc.options.forEach((opt, optIdx) => {
+                const selected = currentUser.scenarioAnswers[idx] === optIdx;
+                html += `<div class="quiz-option" style="margin-top:0.3rem; ${selected ? 'background:#2c9b7c;color:white' : ''}" data-s="${idx}" data-opt="${optIdx}">${String.fromCharCode(65+optIdx)}. ${opt}</div>`;
+            });
+            if (currentUser.scenarioAnswers[idx] !== null) {
+                const isCorrect = currentUser.scenarioAnswers[idx] === sc.correct;
+                html += `<div class="feedback" style="background:${isCorrect ? '#dff0e4' : '#ffe1dd'}">${sc.explanation}</div>`;
+            }
+            html += `</div>`;
+        });
+        container.innerHTML = html;
+        
+        document.querySelectorAll('#scenariosBlock .quiz-option').forEach(el => {
+            el.onclick = () => {
+                const s = parseInt(el.dataset.s);
+                const opt = parseInt(el.dataset.opt);
+                currentUser.scenarioAnswers[s] = opt;
+                renderScenarios();
+                saveToServer();
+            };
+        });
+    }
+    
+    async function createRoom(userName) {
+        if (!userName.trim()) { showError('Введите имя'); return false; }
+        const roomId = generateCode();
+        currentUser = {
+            roomId: roomId,
+            name: userName.trim(),
+            quizAnswers: new Array(quizData.length).fill(null),
+            scenarioAnswers: new Array(scenarios.length).fill(null)
+        };
+        await saveToServer();
+        return true;
+    }
+    
+    async function joinRoom(roomId, userName) {
+        if (!userName.trim()) { showError('Введите имя'); return false; }
+        roomId = roomId.trim().toUpperCase();
+        
+        try {
+            const res = await fetch(SCRIPT_URL + '?action=getAll');
+            const data = await res.json();
+            if (data.success && data.results) {
+                const roomPlayers = data.results.filter(p => p.roomId === roomId);
+                if (roomPlayers.length === 0) {
+                    showError('Комната не найдена! Проверьте код.');
+                    return false;
+                }
+                if (roomPlayers.some(p => p.name === userName)) {
+                    showError(`Имя "${userName}" уже занято! Выберите другое.`);
+                    return false;
+                }
+            }
+        } catch(e) {
+            showError('Ошибка подключения к серверу');
+            return false;
+        }
+        
+        currentUser = {
+            roomId: roomId,
+            name: userName.trim(),
+            quizAnswers: new Array(quizData.length).fill(null),
+            scenarioAnswers: new Array(scenarios.length).fill(null)
+        };
+        await saveToServer();
+        return true;
+    }
+    
+    function showGameScreen() {
+        document.getElementById('startScreen').style.display = 'none';
+        document.getElementById('gameScreen').style.display = 'block';
+        document.getElementById('roomCodeDisplay').innerHTML = currentUser.roomId;
+        renderQuiz();
+        renderScenarios();
+        loadLeaderboard();
+        
+        if (updateInterval) clearInterval(updateInterval);
+        updateInterval = setInterval(() => {
+            loadLeaderboard();
+        }, 3000);
+    }
+    
+    async function showStartScreen() {
+        if (updateInterval) clearInterval(updateInterval);
+        await leaveRoom();
+        document.getElementById('startScreen').style.display = 'block';
+        document.getElementById('gameScreen').style.display = 'none';
+        document.getElementById('userName').value = '';
+        document.getElementById('joinCode').value = '';
+        currentUser = null;
+    }
+    
+    // Обработчики кнопок
+    document.getElementById('createBtn').onclick = async () => {
+        const name = document.getElementById('userName').value;
+        if (await createRoom(name)) showGameScreen();
+    };
+    
+    document.getElementById('joinBtn').onclick = async () => {
+        const name = document.getElementById('userName').value;
+        const code = document.getElementById('joinCode').value;
+        if (await joinRoom(code, name)) showGameScreen();
+    };
+    
+    document.getElementById('leaveBtn').onclick = () => showStartScreen();
+    
+    document.getElementById('copyCodeBtn').onclick = () => {
+        const code = document.getElementById('roomCodeDisplay').innerHTML;
+        navigator.clipboard.writeText(code);
+        alert('Код комнаты скопирован: ' + code);
+    };
+    
+    // Запуск
+    showStartScreen();
+</script>
+</body>
+</html>
